@@ -1,0 +1,6 @@
+@FODWA.api_HostAddress = http://localhost:5057
+
+GET {{FODWA.api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
