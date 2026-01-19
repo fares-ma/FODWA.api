@@ -3,39 +3,39 @@ using Domain.Models.Common;
 namespace Domain.Models.Lookups;
 
 /// <summary>
-/// جدول المهارات
+/// Skills lookup table
 /// </summary>
 public class Skill : BaseEntity
 {
     /// <summary>
-    /// اسم المهارة بالعربي
+    /// Skill name in Arabic
     /// </summary>
     public string NameAr { get; set; } = string.Empty;
     
     /// <summary>
-    /// اسم المهارة بالإنجليزي
+    /// Skill name in English
     /// </summary>
     public string NameEn { get; set; } = string.Empty;
     
     /// <summary>
-    /// وصف المهارة
+    /// Skill description
     /// </summary>
     public string? Description { get; set; }
     
     /// <summary>
-    /// هل المهارة نشطة
+    /// Whether the skill is active
     /// </summary>
     public bool IsActive { get; set; } = true;
     
     /// <summary>
-    /// ترتيب العرض
+    /// Display order
     /// </summary>
     public int DisplayOrder { get; set; } = 0;
 
     #region Navigation Properties
     
     /// <summary>
-    /// المستخدمون الذين يمتلكون هذه المهارة
+    /// Users who have this skill
     /// </summary>
     public virtual ICollection<UserSkill> UserSkills { get; set; } = new List<UserSkill>();
     

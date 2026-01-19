@@ -4,55 +4,55 @@ using Services.Abstractions.DTOs.Auth;
 namespace Services.Validators.Auth;
 
 /// <summary>
-/// مدقق بيانات تسجيل المستخدم الفردي
+/// Individual user registration data validator
 /// </summary>
 public class RegisterIndividualValidator : AbstractValidator<RegisterIndividualDto>
 {
     public RegisterIndividualValidator()
     {
         RuleFor(x => x.FullName)
-            .NotEmpty().WithMessage("الاسم الكامل مطلوب")
-            .MinimumLength(3).WithMessage("الاسم يجب أن يكون 3 أحرف على الأقل")
-            .MaximumLength(200).WithMessage("الاسم يجب ألا يتجاوز 200 حرف");
+            .NotEmpty().WithMessage("Full name is required")
+            .MinimumLength(3).WithMessage("Name must be at least 3 characters")
+            .MaximumLength(200).WithMessage("Name must not exceed 200 characters");
 
         RuleFor(x => x.Email)
-            .NotEmpty().WithMessage("البريد الإلكتروني مطلوب")
-            .EmailAddress().WithMessage("البريد الإلكتروني غير صالح")
-            .MaximumLength(256).WithMessage("البريد الإلكتروني طويل جداً");
+            .NotEmpty().WithMessage("Email is required")
+            .EmailAddress().WithMessage("Invalid email format")
+            .MaximumLength(256).WithMessage("Email is too long");
 
         RuleFor(x => x.PhoneNumber)
-            .NotEmpty().WithMessage("رقم الهاتف مطلوب")
-            .Matches(@"^\+?[0-9]{8,15}$").WithMessage("رقم الهاتف غير صالح");
+            .NotEmpty().WithMessage("Phone number is required")
+            .Matches(@"^\+?[0-9]{8,15}$").WithMessage("Invalid phone number format");
 
         RuleFor(x => x.Password)
-            .NotEmpty().WithMessage("كلمة المرور مطلوبة")
-            .MinimumLength(8).WithMessage("كلمة المرور يجب أن تكون 8 أحرف على الأقل")
-            .Matches(@"[A-Z]").WithMessage("كلمة المرور يجب أن تحتوي على حرف كبير")
-            .Matches(@"[a-z]").WithMessage("كلمة المرور يجب أن تحتوي على حرف صغير")
-            .Matches(@"[0-9]").WithMessage("كلمة المرور يجب أن تحتوي على رقم");
+            .NotEmpty().WithMessage("Password is required")
+            .MinimumLength(8).WithMessage("Password must be at least 8 characters")
+            .Matches(@"[A-Z]").WithMessage("Password must contain an uppercase letter")
+            .Matches(@"[a-z]").WithMessage("Password must contain a lowercase letter")
+            .Matches(@"[0-9]").WithMessage("Password must contain a digit");
 
         RuleFor(x => x.ConfirmPassword)
-            .NotEmpty().WithMessage("تأكيد كلمة المرور مطلوب")
-            .Equal(x => x.Password).WithMessage("كلمة المرور وتأكيدها غير متطابقتين");
+            .NotEmpty().WithMessage("Confirm password is required")
+            .Equal(x => x.Password).WithMessage("Password and confirmation do not match");
 
         RuleFor(x => x.Country)
-            .NotEmpty().WithMessage("الدولة مطلوبة")
-            .MaximumLength(100).WithMessage("اسم الدولة طويل جداً");
+            .NotEmpty().WithMessage("Country is required")
+            .MaximumLength(100).WithMessage("Country name is too long");
 
         RuleFor(x => x.AcceptTerms)
-            .Equal(true).WithMessage("يجب الموافقة على الشروط والأحكام");
+            .Equal(true).WithMessage("You must accept the terms and conditions");
 
-        // الحقول الاختيارية
+        // Optional fields
         RuleFor(x => x.City)
-            .MaximumLength(100).WithMessage("اسم المدينة طويل جداً")
+            .MaximumLength(100).WithMessage("City name is too long")
             .When(x => !string.IsNullOrEmpty(x.City));
 
         RuleFor(x => x.AboutMe)
-            .MaximumLength(700).WithMessage("النبذة يجب ألا تتجاوز 700 حرف")
+            .MaximumLength(700).WithMessage("About me must not exceed 700 characters")
             .When(x => !string.IsNullOrEmpty(x.AboutMe));
 
         RuleFor(x => x.DateOfBirth)
-            .Must(BeAValidAge).WithMessage("العمر يجب أن يكون بين 13 و 120 سنة")
+            .Must(BeAValidAge).WithMessage("Age must be between 13 and 120 years")
             .When(x => x.DateOfBirth.HasValue);
     }
 

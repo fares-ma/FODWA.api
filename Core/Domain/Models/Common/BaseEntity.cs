@@ -1,32 +1,32 @@
 namespace Domain.Models.Common;
 
 /// <summary>
-/// الكيان الأساسي - يحتوي على الخصائص المشتركة لجميع الكيانات
+/// Base entity containing common properties for all entities
 /// </summary>
 public abstract class BaseEntity
 {
     /// <summary>
-    /// المعرف الفريد
+    /// Unique identifier
     /// </summary>
     public Guid Id { get; set; } = Guid.NewGuid();
     
     /// <summary>
-    /// تاريخ الإنشاء
+    /// Creation date
     /// </summary>
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     
     /// <summary>
-    /// تاريخ آخر تحديث
+    /// Last update date
     /// </summary>
     public DateTime? UpdatedAt { get; set; }
     
     /// <summary>
-    /// هل تم الحذف (Soft Delete)
+    /// Soft delete flag
     /// </summary>
     public bool IsDeleted { get; set; } = false;
     
     /// <summary>
-    /// تاريخ الحذف
+    /// Deletion date
     /// </summary>
     public DateTime? DeletedAt { get; set; }
 }

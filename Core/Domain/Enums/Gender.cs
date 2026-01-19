@@ -1,17 +1,17 @@
 namespace Domain.Enums;
 
 /// <summary>
-/// الجنس
+/// Gender enumeration
 /// </summary>
 public enum Gender
 {
     /// <summary>
-    /// ذكر
+    /// Male
     /// </summary>
     Male = 1,
     
     /// <summary>
-    /// أنثى
+    /// Female
     /// </summary>
     Female = 2
 }

@@ -5,30 +5,30 @@ using Microsoft.AspNetCore.Identity;
 namespace Domain.Models.Identity;
 
 /// <summary>
-/// المستخدم الأساسي - الكيان الأب لجميع أنواع المستخدمين
-/// يستخدم Table-per-Hierarchy (TPH) للوراثة
+/// Base application user - Parent entity for all user types
+/// Uses Table-per-Hierarchy (TPH) inheritance
 /// </summary>
 public class ApplicationUser : IdentityUser, IAuditableEntity
 {
     #region Personal Information
     
     /// <summary>
-    /// الاسم الكامل
+    /// Full name
     /// </summary>
     public string FullName { get; set; } = string.Empty;
     
     /// <summary>
-    /// صورة الملف الشخصي
+    /// Profile image URL
     /// </summary>
     public string? ProfileImageUrl { get; set; }
     
     /// <summary>
-    /// صورة الغلاف/البانر
+    /// Banner/Cover image URL
     /// </summary>
     public string? BannerImageUrl { get; set; }
     
     /// <summary>
-    /// نبذة عن المستخدم
+    /// About me / Bio
     /// </summary>
     public string? AboutMe { get; set; }
     
@@ -37,27 +37,27 @@ public class ApplicationUser : IdentityUser, IAuditableEntity
     #region Address Information
     
     /// <summary>
-    /// الدولة
+    /// Country
     /// </summary>
     public string? Country { get; set; }
     
     /// <summary>
-    /// المدينة
+    /// City
     /// </summary>
     public string? City { get; set; }
     
     /// <summary>
-    /// الشارع
+    /// Street
     /// </summary>
     public string? Street { get; set; }
     
     /// <summary>
-    /// رقم المبنى
+    /// Building number
     /// </summary>
     public string? BuildingNumber { get; set; }
     
     /// <summary>
-    /// رقم الشقة
+    /// Apartment number
     /// </summary>
     public string? ApartmentNumber { get; set; }
     
@@ -66,32 +66,32 @@ public class ApplicationUser : IdentityUser, IAuditableEntity
     #region Account Information
     
     /// <summary>
-    /// نوع الحساب (شخصي/شركة)
+    /// Account type (Individual/Company)
     /// </summary>
     public UserType UserType { get; set; }
     
     /// <summary>
-    /// هل الحساب نشط
+    /// Whether the account is active
     /// </summary>
     public bool IsActive { get; set; } = true;
     
     /// <summary>
-    /// هل تم التحقق من الحساب
+    /// Whether the account is verified
     /// </summary>
     public bool IsVerified { get; set; } = false;
     
     /// <summary>
-    /// تاريخ آخر تسجيل دخول
+    /// Last login date
     /// </summary>
     public DateTime? LastLoginAt { get; set; }
     
     /// <summary>
-    /// Refresh Token لتجديد JWT
+    /// Refresh token for JWT renewal
     /// </summary>
     public string? RefreshToken { get; set; }
     
     /// <summary>
-    /// تاريخ انتهاء صلاحية Refresh Token
+    /// Refresh token expiry date
     /// </summary>
     public DateTime? RefreshTokenExpiryTime { get; set; }
     
@@ -100,12 +100,12 @@ public class ApplicationUser : IdentityUser, IAuditableEntity
     #region Terms & Conditions
     
     /// <summary>
-    /// هل وافق على الشروط والأحكام
+    /// Whether terms and conditions were accepted
     /// </summary>
     public bool AcceptedTerms { get; set; } = false;
     
     /// <summary>
-    /// تاريخ الموافقة على الشروط
+    /// Terms acceptance date
     /// </summary>
     public DateTime? TermsAcceptedAt { get; set; }
     
@@ -114,32 +114,32 @@ public class ApplicationUser : IdentityUser, IAuditableEntity
     #region Audit Fields
     
     /// <summary>
-    /// تاريخ الإنشاء
+    /// Creation date
     /// </summary>
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     
     /// <summary>
-    /// معرف المستخدم الذي أنشأ السجل
+    /// Created by user ID
     /// </summary>
     public string? CreatedBy { get; set; }
     
     /// <summary>
-    /// تاريخ آخر تحديث
+    /// Last update date
     /// </summary>
     public DateTime? UpdatedAt { get; set; }
     
     /// <summary>
-    /// معرف المستخدم الذي قام بآخر تحديث
+    /// Updated by user ID
     /// </summary>
     public string? UpdatedBy { get; set; }
     
     /// <summary>
-    /// هل تم الحذف (Soft Delete)
+    /// Soft delete flag
     /// </summary>
     public bool IsDeleted { get; set; } = false;
     
     /// <summary>
-    /// تاريخ الحذف
+    /// Deletion date
     /// </summary>
     public DateTime? DeletedAt { get; set; }
     

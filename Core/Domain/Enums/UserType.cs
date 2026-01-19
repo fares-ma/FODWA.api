@@ -1,17 +1,17 @@
 namespace Domain.Enums;
 
 /// <summary>
-/// نوع حساب المستخدم
+/// User account type enumeration
 /// </summary>
 public enum UserType
 {
     /// <summary>
-    /// حساب شخصي/فردي
+    /// Individual/Personal account
     /// </summary>
     Individual = 1,
     
     /// <summary>
-    /// حساب شركة
+    /// Company account
     /// </summary>
     Company = 2
 }

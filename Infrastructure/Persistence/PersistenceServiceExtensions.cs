@@ -4,11 +4,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Persistence.Data;
 using Persistence.Repositories;
+using Persistence.Services;
+using Services.Abstractions.Interfaces;
 
 namespace Persistence;
 
 /// <summary>
-/// امتداد لتسجيل خدمات Persistence
+/// Extension methods for registering Persistence services
 /// </summary>
 public static class PersistenceServiceExtensions
 {
@@ -16,7 +18,7 @@ public static class PersistenceServiceExtensions
         this IServiceCollection services, 
         IConfiguration configuration)
     {
-        // تسجيل DbContext
+        // Register DbContext
         services.AddDbContext<ApplicationDbContext>(options =>
         {
             options.UseSqlServer(
@@ -31,9 +33,15 @@ public static class PersistenceServiceExtensions
                 });
         });
         
-        // تسجيل Repositories
+        // Register Repositories
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        
+        // Register Lookups Service
+        services.AddScoped<ILookupsService, LookupsService>();
+        
+        // Register Profile Service
+        services.AddScoped<IProfileService, ProfileService>();
         
         return services;
     }

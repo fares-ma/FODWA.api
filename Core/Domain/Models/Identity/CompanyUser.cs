@@ -4,8 +4,8 @@ using Domain.Models.Lookups;
 namespace Domain.Models.Identity;
 
 /// <summary>
-/// حساب الشركة
-/// يحتوي على خصائص خاصة بالشركات مثل القطاع والرقم الضريبي والخدمات
+/// Company user account
+/// Contains properties specific to companies such as sector, tax number, and services
 /// </summary>
 public class CompanyUser : ApplicationUser
 {
@@ -17,27 +17,27 @@ public class CompanyUser : ApplicationUser
     #region Company Information
     
     /// <summary>
-    /// معرف قطاع العمل
+    /// Business sector ID
     /// </summary>
     public Guid? BusinessSectorId { get; set; }
     
     /// <summary>
-    /// قطاع العمل
+    /// Business sector
     /// </summary>
     public virtual Sector? BusinessSector { get; set; }
     
     /// <summary>
-    /// الرقم الضريبي
+    /// Tax number
     /// </summary>
     public string? TaxNumber { get; set; }
     
     /// <summary>
-    /// رقم السجل التجاري
+    /// Commercial registration number
     /// </summary>
     public string? CommercialRegistrationNumber { get; set; }
     
     /// <summary>
-    /// موقع الشركة الإلكتروني
+    /// Company website URL
     /// </summary>
     public string? WebsiteUrl { get; set; }
     
@@ -46,7 +46,7 @@ public class CompanyUser : ApplicationUser
     #region Navigation Properties
     
     /// <summary>
-    /// الخدمات التي تقدمها الشركة
+    /// Services provided by the company
     /// </summary>
     public virtual ICollection<UserService> UserServices { get; set; } = new List<UserService>();
     

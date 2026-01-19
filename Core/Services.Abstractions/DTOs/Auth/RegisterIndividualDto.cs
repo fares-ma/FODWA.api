@@ -3,44 +3,44 @@ using Domain.Enums;
 namespace Services.Abstractions.DTOs.Auth;
 
 /// <summary>
-/// DTO لتسجيل مستخدم فردي
+/// DTO for individual user registration
 /// </summary>
 public record RegisterIndividualDto
 {
     #region Required Fields
     
     /// <summary>
-    /// الاسم الكامل
+    /// Full name
     /// </summary>
     public required string FullName { get; init; }
     
     /// <summary>
-    /// البريد الإلكتروني
+    /// Email address
     /// </summary>
     public required string Email { get; init; }
     
     /// <summary>
-    /// رقم الهاتف
+    /// Phone number
     /// </summary>
     public required string PhoneNumber { get; init; }
     
     /// <summary>
-    /// كلمة المرور
+    /// Password
     /// </summary>
     public required string Password { get; init; }
     
     /// <summary>
-    /// تأكيد كلمة المرور
+    /// Confirm password
     /// </summary>
     public required string ConfirmPassword { get; init; }
     
     /// <summary>
-    /// الدولة
+    /// Country
     /// </summary>
     public required string Country { get; init; }
     
     /// <summary>
-    /// الموافقة على الشروط والأحكام
+    /// Accept terms and conditions
     /// </summary>
     public required bool AcceptTerms { get; init; }
     
@@ -49,54 +49,64 @@ public record RegisterIndividualDto
     #region Optional Fields
     
     /// <summary>
-    /// المدينة
+    /// City
     /// </summary>
     public string? City { get; init; }
     
     /// <summary>
-    /// الشارع
+    /// Street
     /// </summary>
     public string? Street { get; init; }
     
     /// <summary>
-    /// رقم المبنى
+    /// Building number
     /// </summary>
     public string? BuildingNumber { get; init; }
     
     /// <summary>
-    /// رقم الشقة
+    /// Apartment number
     /// </summary>
     public string? ApartmentNumber { get; init; }
     
     /// <summary>
-    /// الجنس
+    /// Gender
     /// </summary>
     public Gender? Gender { get; init; }
     
     /// <summary>
-    /// تاريخ الميلاد
+    /// Date of birth
     /// </summary>
     public DateOnly? DateOfBirth { get; init; }
     
     /// <summary>
-    /// الوظيفة العامة
+    /// General job title
     /// </summary>
     public string? GeneralJob { get; init; }
     
     /// <summary>
-    /// التخصص
+    /// Specialization
     /// </summary>
     public string? Specialization { get; init; }
     
     /// <summary>
-    /// نبذة عن المستخدم
+    /// About me / Bio
     /// </summary>
     public string? AboutMe { get; init; }
     
     /// <summary>
-    /// قائمة معرفات المهارات
+    /// List of skill IDs
     /// </summary>
     public List<Guid>? SkillIds { get; init; }
+    
+    /// <summary>
+    /// Profile image URL (uploaded separately then passed here)
+    /// </summary>
+    public string? ProfileImageUrl { get; init; }
+    
+    /// <summary>
+    /// Banner image URL (uploaded separately then passed here)
+    /// </summary>
+    public string? BannerImageUrl { get; init; }
     
     #endregion
 }

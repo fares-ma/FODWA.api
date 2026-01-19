@@ -3,44 +3,44 @@ using Domain.Models.Common;
 namespace Domain.Models.Lookups;
 
 /// <summary>
-/// جدول الخدمات
+/// Services lookup table
 /// </summary>
 public class Service : BaseEntity
 {
     /// <summary>
-    /// اسم الخدمة بالعربي
+    /// Service name in Arabic
     /// </summary>
     public string NameAr { get; set; } = string.Empty;
     
     /// <summary>
-    /// اسم الخدمة بالإنجليزي
+    /// Service name in English
     /// </summary>
     public string NameEn { get; set; } = string.Empty;
     
     /// <summary>
-    /// وصف الخدمة
+    /// Service description
     /// </summary>
     public string? Description { get; set; }
     
     /// <summary>
-    /// أيقونة الخدمة
+    /// Service icon URL
     /// </summary>
     public string? IconUrl { get; set; }
     
     /// <summary>
-    /// هل الخدمة نشطة
+    /// Whether the service is active
     /// </summary>
     public bool IsActive { get; set; } = true;
     
     /// <summary>
-    /// ترتيب العرض
+    /// Display order
     /// </summary>
     public int DisplayOrder { get; set; } = 0;
 
     #region Navigation Properties
     
     /// <summary>
-    /// الشركات التي تقدم هذه الخدمة
+    /// Companies providing this service
     /// </summary>
     public virtual ICollection<UserService> UserServices { get; set; } = new List<UserService>();
     

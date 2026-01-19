@@ -25,6 +25,9 @@ public static class ServicesServiceExtensions
         // تسجيل إعدادات JWT
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
         
+        // تسجيل إعدادات External Auth (Google/Apple)
+        services.Configure<ExternalAuthSettings>(configuration.GetSection(ExternalAuthSettings.SectionName));
+        
         // تسجيل JWT Helper
         services.AddScoped<JwtTokenHelper>();
         
@@ -33,6 +36,7 @@ public static class ServicesServiceExtensions
         
         // تسجيل الخدمات
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IFileService, FileService>();
         services.AddScoped<Lazy<IAuthService>>(provider => 
             new Lazy<IAuthService>(() => provider.GetRequiredService<IAuthService>()));
         

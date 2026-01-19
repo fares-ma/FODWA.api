@@ -272,6 +272,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         
         builder.Entity<Sector>()
             .HasQueryFilter(s => !s.IsDeleted);
+        
+        // فلترات متطابقة للجداول الوسطى (Junction Tables)
+        // لتجنب تحذيرات EF Core عن العلاقات مع entities لها global query filter
+        builder.Entity<UserSkill>()
+            .HasQueryFilter(us => !us.Skill.IsDeleted);
+        
+        builder.Entity<UserService>()
+            .HasQueryFilter(us => !us.Service.IsDeleted);
     }
     
     #endregion

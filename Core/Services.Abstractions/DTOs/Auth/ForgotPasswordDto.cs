@@ -1,54 +1,78 @@
 namespace Services.Abstractions.DTOs.Auth;
 
 /// <summary>
-/// DTO لطلب استعادة كلمة المرور
+/// DTO for forgot password request
 /// </summary>
 public record ForgotPasswordDto
 {
     /// <summary>
-    /// البريد الإلكتروني
+    /// Email address
     /// </summary>
     public required string Email { get; init; }
 }
 
 /// <summary>
-/// DTO للتحقق من رمز الاستعادة
+/// DTO for verification code validation
 /// </summary>
 public record VerifyCodeDto
 {
     /// <summary>
-    /// البريد الإلكتروني
+    /// Email address
     /// </summary>
     public required string Email { get; init; }
     
     /// <summary>
-    /// رمز التحقق (4 أرقام)
+    /// Verification code (4 digits)
     /// </summary>
     public required string Code { get; init; }
 }
 
 /// <summary>
-/// DTO لإعادة تعيين كلمة المرور
+/// DTO for password reset
 /// </summary>
 public record ResetPasswordDto
 {
     /// <summary>
-    /// البريد الإلكتروني
+    /// Email address
     /// </summary>
     public required string Email { get; init; }
     
     /// <summary>
-    /// رمز التحقق
+    /// Verification code
     /// </summary>
     public required string Code { get; init; }
     
     /// <summary>
-    /// كلمة المرور الجديدة
+    /// New password
     /// </summary>
     public required string NewPassword { get; init; }
     
     /// <summary>
-    /// تأكيد كلمة المرور الجديدة
+    /// Confirm new password
     /// </summary>
     public required string ConfirmPassword { get; init; }
+}
+
+/// <summary>
+/// Response for verification code operations
+/// </summary>
+public class VerificationCodeResponse
+{
+    public bool IsSuccess { get; set; }
+    public string Message { get; set; } = string.Empty;
+    
+    /// <summary>
+    /// Seconds until code can be resent (0 = can resend now)
+    /// </summary>
+    public int ResendAvailableInSeconds { get; set; }
+    
+    /// <summary>
+    /// When the code expires
+    /// </summary>
+    public DateTime? CodeExpiresAt { get; set; }
+    
+    /// <summary>
+    /// Whether resend is currently allowed
+    /// </summary>
+    public bool CanResend => ResendAvailableInSeconds <= 0;
 }

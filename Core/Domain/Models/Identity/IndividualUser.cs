@@ -4,8 +4,8 @@ using Domain.Models.Lookups;
 namespace Domain.Models.Identity;
 
 /// <summary>
-/// المستخدم الفردي/الشخصي
-/// يحتوي على خصائص خاصة بالأفراد مثل الجنس وتاريخ الميلاد والمهارات
+/// Individual/Personal user
+/// Contains properties specific to individuals such as gender, date of birth, and skills
 /// </summary>
 public class IndividualUser : ApplicationUser
 {
@@ -17,17 +17,17 @@ public class IndividualUser : ApplicationUser
     #region Personal Details
     
     /// <summary>
-    /// الجنس
+    /// Gender
     /// </summary>
     public Gender? Gender { get; set; }
     
     /// <summary>
-    /// تاريخ الميلاد
+    /// Date of birth
     /// </summary>
     public DateOnly? DateOfBirth { get; set; }
     
     /// <summary>
-    /// العمر (محسوب)
+    /// Age (calculated)
     /// </summary>
     public int? Age => DateOfBirth.HasValue 
         ? DateTime.Today.Year - DateOfBirth.Value.Year - 
@@ -39,12 +39,12 @@ public class IndividualUser : ApplicationUser
     #region Professional Information
     
     /// <summary>
-    /// الوظيفة العامة
+    /// General job title
     /// </summary>
     public string? GeneralJob { get; set; }
     
     /// <summary>
-    /// التخصص
+    /// Specialization
     /// </summary>
     public string? Specialization { get; set; }
     
@@ -53,7 +53,7 @@ public class IndividualUser : ApplicationUser
     #region Navigation Properties
     
     /// <summary>
-    /// مهارات المستخدم
+    /// User skills
     /// </summary>
     public virtual ICollection<UserSkill> UserSkills { get; set; } = new List<UserSkill>();
     

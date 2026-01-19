@@ -1,22 +1,22 @@
 namespace Services.Abstractions.DTOs.Auth;
 
 /// <summary>
-/// DTO لتسجيل الدخول
+/// DTO for user login
 /// </summary>
 public record LoginDto
 {
     /// <summary>
-    /// البريد الإلكتروني أو رقم الهاتف
+    /// Email address or phone number
     /// </summary>
     public required string EmailOrPhone { get; init; }
     
     /// <summary>
-    /// كلمة المرور
+    /// Password
     /// </summary>
     public required string Password { get; init; }
     
     /// <summary>
-    /// تذكرني
+    /// Remember me flag
     /// </summary>
     public bool RememberMe { get; init; } = false;
 }

@@ -6,9 +6,9 @@ using Persistence.Data;
 namespace Persistence.Repositories;
 
 /// <summary>
-/// تنفيذ Repository العام
+/// Generic repository implementation
 /// </summary>
-/// <typeparam name="TEntity">نوع الكيان</typeparam>
+/// <typeparam name="TEntity">Entity type</typeparam>
 public class GenericRepository<TEntity> : IGenericRepository<TEntity> 
     where TEntity : class
 {

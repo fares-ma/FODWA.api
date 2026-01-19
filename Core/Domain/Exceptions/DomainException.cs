@@ -1,7 +1,7 @@
 namespace Domain.Exceptions;
 
 /// <summary>
-/// الاستثناء الأساسي للمشروع
+/// Base exception for the project
 /// </summary>
 public abstract class DomainException : Exception
 {

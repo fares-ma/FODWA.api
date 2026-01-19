@@ -1,4 +1,5 @@
 ﻿using Domain.Models.Identity;
+using FODWA.api.Converters;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
@@ -11,41 +12,46 @@ using System.Text;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new DateOnlyJsonConverter());
+        options.JsonSerializerOptions.Converters.Add(new NullableDateOnlyJsonConverter());
+    });
 builder.Services.AddOpenApi();
 
-// إضافة Swagger
+// Add Swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// ✅ إضافة Persistence Services (DbContext, Repositories)
+// Add Persistence Services (DbContext, Repositories)
 builder.Services.AddPersistenceServices(builder.Configuration);
 
-// ✅ إضافة Identity
+// Add Identity
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
-    // إعدادات كلمة المرور
+    // Password settings
     options.Password.RequireDigit = true;
     options.Password.RequireLowercase = true;
     options.Password.RequireUppercase = true;
     options.Password.RequireNonAlphanumeric = false;
     options.Password.RequiredLength = 8;
     
-    // إعدادات القفل
+    // Lockout settings
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
     options.Lockout.MaxFailedAccessAttempts = 5;
     options.Lockout.AllowedForNewUsers = true;
     
-    // إعدادات المستخدم
+    // User settings
     options.User.RequireUniqueEmail = true;
     
-    // إعدادات تسجيل الدخول
+    // Sign-in settings
     options.SignIn.RequireConfirmedEmail = false;
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
 
-// ✅ إعدادات JWT
+// JWT settings
 var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()!;
 
 builder.Services.AddAuthentication(options =>
@@ -69,10 +75,10 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// ✅ إضافة Application Services
+// Add Application Services
 builder.Services.AddApplicationServices(builder.Configuration);
 
-// ✅ إضافة CORS
+// Add CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
@@ -85,7 +91,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// ✅ إنشاء قاعدة البيانات والأدوار الافتراضية
+// Initialize database and create default roles
 await InitializeDatabaseAsync(app);
 
 // Configure the HTTP request pipeline.
@@ -97,6 +103,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Enable static files for uploaded images
+app.UseStaticFiles();
+
 app.UseCors("AllowAll");
 
 app.UseAuthentication();
@@ -107,7 +117,7 @@ app.MapControllers();
 app.Run();
 
 /// <summary>
-/// تهيئة قاعدة البيانات وإنشاء الأدوار الافتراضية
+/// Initialize database and create default roles
 /// </summary>
 static async Task InitializeDatabaseAsync(WebApplication app)
 {
@@ -119,19 +129,11 @@ static async Task InitializeDatabaseAsync(WebApplication app)
         var context = services.GetRequiredService<ApplicationDbContext>();
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
         
-        // تطبيق Migrations
+        // Apply migrations
         await context.Database.EnsureCreatedAsync();
         
-        // إنشاء الأدوار الافتراضية
-        string[] roles = { "Admin", "User", "Company" };
-        
-        foreach (var role in roles)
-        {
-            if (!await roleManager.RoleExistsAsync(role))
-            {
-                await roleManager.CreateAsync(new IdentityRole(role));
-            }
-        }
+        // Seed database with initial data
+        await DbSeeder.SeedAsync(app.Services);
     }
     catch (Exception ex)
     {

@@ -4,16 +4,16 @@ using Services.Abstractions.DTOs.Auth;
 namespace Services.Validators.Auth;
 
 /// <summary>
-/// مدقق بيانات تسجيل الدخول
+/// Login data validator
 /// </summary>
 public class LoginValidator : AbstractValidator<LoginDto>
 {
     public LoginValidator()
     {
         RuleFor(x => x.EmailOrPhone)
-            .NotEmpty().WithMessage("البريد الإلكتروني أو رقم الهاتف مطلوب");
+            .NotEmpty().WithMessage("Email or phone number is required");
 
         RuleFor(x => x.Password)
-            .NotEmpty().WithMessage("كلمة المرور مطلوبة");
+            .NotEmpty().WithMessage("Password is required");
     }
 }

@@ -3,42 +3,42 @@ using Domain.Models.Identity;
 namespace Domain.Models.Lookups;
 
 /// <summary>
-/// جدول الربط بين الشركات والخدمات (Many-to-Many)
+/// Junction table between companies and services (Many-to-Many)
 /// </summary>
 public class UserService
 {
     /// <summary>
-    /// معرف الشركة
+    /// Company user ID
     /// </summary>
     public string UserId { get; set; } = string.Empty;
     
     /// <summary>
-    /// الشركة
+    /// Company navigation property
     /// </summary>
     public virtual CompanyUser User { get; set; } = null!;
     
     /// <summary>
-    /// معرف الخدمة
+    /// Service ID
     /// </summary>
     public Guid ServiceId { get; set; }
     
     /// <summary>
-    /// الخدمة
+    /// Service navigation property
     /// </summary>
     public virtual Service Service { get; set; } = null!;
     
     /// <summary>
-    /// وصف إضافي للخدمة المقدمة
+    /// Custom description for the provided service
     /// </summary>
     public string? CustomDescription { get; set; }
     
     /// <summary>
-    /// هل الخدمة متاحة حالياً
+    /// Whether the service is currently available
     /// </summary>
     public bool IsAvailable { get; set; } = true;
     
     /// <summary>
-    /// تاريخ الإضافة
+    /// Date added
     /// </summary>
     public DateTime AddedAt { get; set; } = DateTime.UtcNow;
 }

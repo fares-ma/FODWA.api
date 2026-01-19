@@ -1,12 +1,12 @@
 namespace Services.Abstractions.Interfaces;
 
 /// <summary>
-/// واجهة مدير الخدمات - نقطة الوصول الموحدة لجميع الخدمات
+/// Service manager interface - Unified access point for all services
 /// </summary>
 public interface IServiceManager
 {
     /// <summary>
-    /// خدمة المصادقة
+    /// Authentication service
     /// </summary>
     IAuthService AuthService { get; }
 }

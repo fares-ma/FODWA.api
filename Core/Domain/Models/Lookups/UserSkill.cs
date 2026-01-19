@@ -3,42 +3,42 @@ using Domain.Models.Identity;
 namespace Domain.Models.Lookups;
 
 /// <summary>
-/// جدول الربط بين المستخدمين والمهارات (Many-to-Many)
+/// Junction table between users and skills (Many-to-Many)
 /// </summary>
 public class UserSkill
 {
     /// <summary>
-    /// معرف المستخدم
+    /// User ID
     /// </summary>
     public string UserId { get; set; } = string.Empty;
     
     /// <summary>
-    /// المستخدم
+    /// User navigation property
     /// </summary>
     public virtual IndividualUser User { get; set; } = null!;
     
     /// <summary>
-    /// معرف المهارة
+    /// Skill ID
     /// </summary>
     public Guid SkillId { get; set; }
     
     /// <summary>
-    /// المهارة
+    /// Skill navigation property
     /// </summary>
     public virtual Skill Skill { get; set; } = null!;
     
     /// <summary>
-    /// مستوى الخبرة (1-5)
+    /// Proficiency level (1-5)
     /// </summary>
     public int? ProficiencyLevel { get; set; }
     
     /// <summary>
-    /// سنوات الخبرة
+    /// Years of experience
     /// </summary>
     public int? YearsOfExperience { get; set; }
     
     /// <summary>
-    /// تاريخ الإضافة
+    /// Date added
     /// </summary>
     public DateTime AddedAt { get; set; } = DateTime.UtcNow;
 }

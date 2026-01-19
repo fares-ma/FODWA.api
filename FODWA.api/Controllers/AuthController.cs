@@ -355,4 +355,65 @@ public class AuthController : ControllerBase
     }
 
     #endregion
+
+    #region External Authentication
+
+    /// <summary>
+    /// تسجيل الدخول باستخدام Google
+    /// </summary>
+    /// <param name="dto">بيانات مصادقة Google</param>
+    /// <param name="cancellationToken">رمز الإلغاء</param>
+    /// <returns>نتيجة تسجيل الدخول</returns>
+    [HttpPost("external/google")]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GoogleLogin(
+        [FromBody] ExternalAuthDto dto,
+        CancellationToken cancellationToken)
+    {
+        dto = dto with { Provider = "Google" };
+        var result = await _authService.ExternalLoginAsync(dto, cancellationToken);
+        
+        if (!result.IsSuccess)
+            return BadRequest(result);
+        
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// تسجيل الدخول باستخدام Apple
+    /// </summary>
+    /// <param name="dto">بيانات مصادقة Apple</param>
+    /// <param name="cancellationToken">رمز الإلغاء</param>
+    /// <returns>نتيجة تسجيل الدخول</returns>
+    [HttpPost("external/apple")]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> AppleLogin(
+        [FromBody] ExternalAuthDto dto,
+        CancellationToken cancellationToken)
+    {
+        dto = dto with { Provider = "Apple" };
+        var result = await _authService.ExternalLoginAsync(dto, cancellationToken);
+        
+        if (!result.IsSuccess)
+            return BadRequest(result);
+        
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// الدخول كضيف (صلاحيات محدودة)
+    /// </summary>
+    /// <param name="cancellationToken">رمز الإلغاء</param>
+    /// <returns>Token للضيف</returns>
+    [HttpPost("guest")]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ContinueAsGuest(CancellationToken cancellationToken)
+    {
+        var result = await _authService.ContinueAsGuestAsync(cancellationToken);
+        return Ok(result);
+    }
+
+    #endregion
 }

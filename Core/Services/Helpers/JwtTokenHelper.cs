@@ -11,7 +11,7 @@ using System.Text;
 namespace Services.Helpers;
 
 /// <summary>
-/// مساعد إنشاء JWT Token
+/// JWT Token helper
 /// </summary>
 public class JwtTokenHelper
 {
@@ -27,7 +27,7 @@ public class JwtTokenHelper
     }
 
     /// <summary>
-    /// إنشاء Access Token
+    /// Generate Access Token
     /// </summary>
     public async Task<(string Token, DateTime ExpiresAt)> GenerateAccessTokenAsync(ApplicationUser user)
     {
@@ -48,7 +48,7 @@ public class JwtTokenHelper
     }
 
     /// <summary>
-    /// إنشاء Refresh Token
+    /// Generate Refresh Token
     /// </summary>
     public (string Token, DateTime ExpiresAt) GenerateRefreshToken()
     {
@@ -61,7 +61,7 @@ public class JwtTokenHelper
     }
 
     /// <summary>
-    /// استخراج Claims من Token منتهي الصلاحية
+    /// Extract claims from expired token
     /// </summary>
     public ClaimsPrincipal? GetPrincipalFromExpiredToken(string token)
     {
@@ -73,7 +73,7 @@ public class JwtTokenHelper
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.SecretKey)),
             ValidIssuer = _jwtSettings.Issuer,
             ValidAudience = _jwtSettings.Audience,
-            ValidateLifetime = false // نسمح بـ Token منتهي الصلاحية
+            ValidateLifetime = false // Allow expired token
         };
 
         var tokenHandler = new JwtSecurityTokenHandler();
@@ -97,7 +97,7 @@ public class JwtTokenHelper
     }
 
     /// <summary>
-    /// الحصول على Claims للمستخدم
+    /// Get claims for user
     /// </summary>
     private async Task<List<Claim>> GetClaimsAsync(ApplicationUser user)
     {
@@ -116,10 +116,41 @@ public class JwtTokenHelper
             claims.Add(new Claim(ClaimTypes.MobilePhone, user.PhoneNumber));
         }
 
-        // إضافة الأدوار
+        // Add roles
         var roles = await _userManager.GetRolesAsync(user);
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
 
         return claims;
+    }
+
+    /// <summary>
+    /// Generate Guest Token (limited access)
+    /// </summary>
+    public (string Token, DateTime ExpiresAt) GenerateGuestToken()
+    {
+        var guestId = $"guest_{Guid.NewGuid():N}";
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, guestId),
+            new(ClaimTypes.Name, "Guest"),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new("user_type", "Guest"),
+            new("is_guest", "true"),
+            new(ClaimTypes.Role, "Guest")
+        };
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.SecretKey));
+        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var expiresAt = DateTime.UtcNow.AddHours(24); // Guest token valid for 24 hours
+
+        var token = new JwtSecurityToken(
+            issuer: _jwtSettings.Issuer,
+            audience: _jwtSettings.Audience,
+            claims: claims,
+            expires: expiresAt,
+            signingCredentials: credentials
+        );
+
+        return (new JwtSecurityTokenHandler().WriteToken(token), expiresAt);
     }
 }

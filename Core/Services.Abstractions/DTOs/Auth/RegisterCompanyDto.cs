@@ -1,44 +1,44 @@
 namespace Services.Abstractions.DTOs.Auth;
 
 /// <summary>
-/// DTO لتسجيل حساب شركة
+/// DTO for company registration
 /// </summary>
 public record RegisterCompanyDto
 {
     #region Required Fields
     
     /// <summary>
-    /// اسم الشركة
+    /// Company name
     /// </summary>
     public required string FullName { get; init; }
     
     /// <summary>
-    /// البريد الإلكتروني
+    /// Email address
     /// </summary>
     public required string Email { get; init; }
     
     /// <summary>
-    /// رقم الهاتف
+    /// Phone number
     /// </summary>
     public required string PhoneNumber { get; init; }
     
     /// <summary>
-    /// كلمة المرور
+    /// Password
     /// </summary>
     public required string Password { get; init; }
     
     /// <summary>
-    /// تأكيد كلمة المرور
+    /// Confirm password
     /// </summary>
     public required string ConfirmPassword { get; init; }
     
     /// <summary>
-    /// الدولة
+    /// Country
     /// </summary>
     public required string Country { get; init; }
     
     /// <summary>
-    /// الموافقة على الشروط والأحكام
+    /// Accept terms and conditions
     /// </summary>
     public required bool AcceptTerms { get; init; }
     
@@ -47,44 +47,59 @@ public record RegisterCompanyDto
     #region Optional Fields
     
     /// <summary>
-    /// المدينة
+    /// City
     /// </summary>
     public string? City { get; init; }
     
     /// <summary>
-    /// الشارع
+    /// Street
     /// </summary>
     public string? Street { get; init; }
     
     /// <summary>
-    /// رقم المبنى
+    /// Building number
     /// </summary>
     public string? BuildingNumber { get; init; }
     
     /// <summary>
-    /// رقم الشقة
+    /// Apartment number
     /// </summary>
     public string? ApartmentNumber { get; init; }
     
     /// <summary>
-    /// معرف قطاع العمل
+    /// Business sector ID
     /// </summary>
     public Guid? BusinessSectorId { get; init; }
     
     /// <summary>
-    /// الرقم الضريبي
+    /// Tax number
     /// </summary>
     public string? TaxNumber { get; init; }
     
     /// <summary>
-    /// نبذة عن الشركة
+    /// Commercial registration number
+    /// </summary>
+    public string? CommercialRegistrationNumber { get; init; }
+    
+    /// <summary>
+    /// About the company
     /// </summary>
     public string? AboutMe { get; init; }
     
     /// <summary>
-    /// قائمة معرفات الخدمات
+    /// List of service IDs
     /// </summary>
     public List<Guid>? ServiceIds { get; init; }
+    
+    /// <summary>
+    /// Profile/Logo image URL (uploaded separately then passed here)
+    /// </summary>
+    public string? ProfileImageUrl { get; init; }
+    
+    /// <summary>
+    /// Banner image URL (uploaded separately then passed here)
+    /// </summary>
+    public string? BannerImageUrl { get; init; }
     
     #endregion
 }

@@ -5,7 +5,7 @@ using Persistence.Data;
 namespace Persistence.Repositories;
 
 /// <summary>
-/// تنفيذ وحدة العمل
+/// Unit of Work implementation
 /// </summary>
 public class UnitOfWork : IUnitOfWork
 {

@@ -7,16 +7,18 @@ using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Services.Abstractions.DTOs.Auth;
 using Services.Abstractions.DTOs.Common;
 using Services.Abstractions.Interfaces;
+using Services.Configuration;
 using Services.Helpers;
 using System.Security.Claims;
 
 namespace Services.Implementations;
 
 /// <summary>
-/// تنفيذ خدمة المصادقة
+/// Authentication service implementation
 /// </summary>
 public class AuthService : IAuthService
 {
@@ -30,6 +32,7 @@ public class AuthService : IAuthService
     private readonly IValidator<RegisterCompanyDto> _registerCompanyValidator;
     private readonly IValidator<LoginDto> _loginValidator;
     private readonly ILogger<AuthService> _logger;
+    private readonly ExternalAuthSettings _externalAuthSettings;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
@@ -41,7 +44,8 @@ public class AuthService : IAuthService
         IValidator<RegisterIndividualDto> registerIndividualValidator,
         IValidator<RegisterCompanyDto> registerCompanyValidator,
         IValidator<LoginDto> loginValidator,
-        ILogger<AuthService> logger)
+        ILogger<AuthService> logger,
+        IOptions<ExternalAuthSettings> externalAuthSettings)
     {
         _userManager = userManager;
         _signInManager = signInManager;
@@ -53,6 +57,7 @@ public class AuthService : IAuthService
         _registerCompanyValidator = registerCompanyValidator;
         _loginValidator = loginValidator;
         _logger = logger;
+        _externalAuthSettings = externalAuthSettings.Value;
     }
 
     #region Registration
@@ -62,7 +67,7 @@ public class AuthService : IAuthService
         RegisterIndividualDto dto,
         CancellationToken cancellationToken = default)
     {
-        // التحقق من صحة البيانات
+        // Validate data
         var validationResult = await _registerIndividualValidator.ValidateAsync(dto, cancellationToken);
         if (!validationResult.IsValid)
         {
@@ -70,18 +75,18 @@ public class AuthService : IAuthService
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "بيانات التسجيل غير صالحة",
+                Message = "Invalid registration data",
                 User = null
             };
         }
 
-        // التحقق من عدم وجود المستخدم
+        // Check if user already exists
         if (await IsEmailExistsAsync(dto.Email, cancellationToken))
         {
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "البريد الإلكتروني مستخدم بالفعل"
+                Message = "Email is already in use"
             };
         }
 
@@ -90,11 +95,11 @@ public class AuthService : IAuthService
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "رقم الهاتف مستخدم بالفعل"
+                Message = "Phone number is already in use"
             };
         }
 
-        // إنشاء المستخدم
+        // Create user
         var user = new IndividualUser
         {
             FullName = dto.FullName,
@@ -111,6 +116,8 @@ public class AuthService : IAuthService
             GeneralJob = dto.GeneralJob,
             Specialization = dto.Specialization,
             AboutMe = dto.AboutMe,
+            ProfileImageUrl = dto.ProfileImageUrl,
+            BannerImageUrl = dto.BannerImageUrl,
             AcceptedTerms = dto.AcceptTerms,
             TermsAcceptedAt = DateTime.UtcNow,
             UserType = UserType.Individual
@@ -125,14 +132,14 @@ public class AuthService : IAuthService
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "فشل في إنشاء الحساب: " + string.Join(", ", errors)
+                Message = "Failed to create account: " + string.Join(", ", errors)
             };
         }
 
-        // إضافة الدور الافتراضي
+        // Add default role
         await _userManager.AddToRoleAsync(user, "User");
 
-        // إضافة المهارات
+        // Add skills
         if (dto.SkillIds?.Any() == true)
         {
             await AddUserSkillsAsync(user.Id, dto.SkillIds, cancellationToken);
@@ -140,7 +147,7 @@ public class AuthService : IAuthService
 
         _logger.LogInformation("Individual user registered successfully: {Email}", dto.Email);
 
-        // إنشاء Token
+        // Generate token
         return await GenerateAuthResponseAsync(user);
     }
 
@@ -149,24 +156,24 @@ public class AuthService : IAuthService
         RegisterCompanyDto dto,
         CancellationToken cancellationToken = default)
     {
-        // التحقق من صحة البيانات
+        // Validate data
         var validationResult = await _registerCompanyValidator.ValidateAsync(dto, cancellationToken);
         if (!validationResult.IsValid)
         {
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "بيانات التسجيل غير صالحة"
+                Message = "Invalid registration data"
             };
         }
 
-        // التحقق من عدم وجود المستخدم
+        // Check if user already exists
         if (await IsEmailExistsAsync(dto.Email, cancellationToken))
         {
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "البريد الإلكتروني مستخدم بالفعل"
+                Message = "Email is already in use"
             };
         }
 
@@ -175,11 +182,11 @@ public class AuthService : IAuthService
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "رقم الهاتف مستخدم بالفعل"
+                Message = "Phone number is already in use"
             };
         }
 
-        // إنشاء حساب الشركة
+        // Create company account
         var user = new CompanyUser
         {
             FullName = dto.FullName,
@@ -193,7 +200,10 @@ public class AuthService : IAuthService
             ApartmentNumber = dto.ApartmentNumber,
             BusinessSectorId = dto.BusinessSectorId,
             TaxNumber = dto.TaxNumber,
+            CommercialRegistrationNumber = dto.CommercialRegistrationNumber,
             AboutMe = dto.AboutMe,
+            ProfileImageUrl = dto.ProfileImageUrl,
+            BannerImageUrl = dto.BannerImageUrl,
             AcceptedTerms = dto.AcceptTerms,
             TermsAcceptedAt = DateTime.UtcNow,
             UserType = UserType.Company
@@ -208,14 +218,14 @@ public class AuthService : IAuthService
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "فشل في إنشاء الحساب: " + string.Join(", ", errors)
+                Message = "Failed to create account: " + string.Join(", ", errors)
             };
         }
 
-        // إضافة الدور الافتراضي
+        // Add default role
         await _userManager.AddToRoleAsync(user, "Company");
 
-        // إضافة الخدمات
+        // Add services
         if (dto.ServiceIds?.Any() == true)
         {
             await AddUserServicesAsync(user.Id, dto.ServiceIds, cancellationToken);
@@ -223,7 +233,7 @@ public class AuthService : IAuthService
 
         _logger.LogInformation("Company user registered successfully: {Email}", dto.Email);
 
-        // إنشاء Token
+        // Generate token
         return await GenerateAuthResponseAsync(user);
     }
 
@@ -236,39 +246,39 @@ public class AuthService : IAuthService
         LoginDto dto,
         CancellationToken cancellationToken = default)
     {
-        // التحقق من صحة البيانات
+        // Validate data
         var validationResult = await _loginValidator.ValidateAsync(dto, cancellationToken);
         if (!validationResult.IsValid)
         {
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "بيانات تسجيل الدخول غير صالحة"
+                Message = "Invalid login data"
             };
         }
 
-        // البحث عن المستخدم بالبريد الإلكتروني أو رقم الهاتف
+        // Find user by email or phone number
         var user = await FindUserByEmailOrPhoneAsync(dto.EmailOrPhone);
         if (user == null)
         {
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "البريد الإلكتروني أو كلمة المرور غير صحيحة"
+                Message = "Invalid email or password"
             };
         }
 
-        // التحقق من الحساب
+        // Check if account is active
         if (!user.IsActive)
         {
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "الحساب معطل. يرجى التواصل مع الدعم"
+                Message = "Account is disabled. Please contact support"
             };
         }
 
-        // التحقق من كلمة المرور
+        // Verify password
         var result = await _signInManager.CheckPasswordSignInAsync(user, dto.Password, lockoutOnFailure: true);
         
         if (result.IsLockedOut)
@@ -276,7 +286,7 @@ public class AuthService : IAuthService
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "تم قفل الحساب مؤقتاً. حاول مرة أخرى لاحقاً"
+                Message = "Account is temporarily locked. Please try again later"
             };
         }
 
@@ -285,17 +295,17 @@ public class AuthService : IAuthService
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "البريد الإلكتروني أو كلمة المرور غير صحيحة"
+                Message = "Invalid email or password"
             };
         }
 
-        // تحديث آخر تسجيل دخول
+        // Update last login time
         user.LastLoginAt = DateTime.UtcNow;
         await _userManager.UpdateAsync(user);
 
         _logger.LogInformation("User logged in successfully: {Email}", user.Email);
 
-        // إنشاء Token
+        // Generate token
         return await GenerateAuthResponseAsync(user);
     }
 
@@ -307,17 +317,17 @@ public class AuthService : IAuthService
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null)
         {
-            return ApiResponse.Failure("المستخدم غير موجود");
+            return ApiResponse.Failure("User not found");
         }
 
-        // إلغاء Refresh Token
+        // Revoke refresh token
         user.RefreshToken = null;
         user.RefreshTokenExpiryTime = null;
         await _userManager.UpdateAsync(user);
 
         _logger.LogInformation("User logged out: {UserId}", userId);
 
-        return ApiResponse.Success("تم تسجيل الخروج بنجاح");
+        return ApiResponse.Success("Logged out successfully");
     }
 
     #endregion
@@ -336,7 +346,7 @@ public class AuthService : IAuthService
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "Token غير صالح"
+                Message = "Invalid token"
             };
         }
 
@@ -346,7 +356,7 @@ public class AuthService : IAuthService
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "Token غير صالح"
+                Message = "Invalid token"
             };
         }
 
@@ -358,11 +368,11 @@ public class AuthService : IAuthService
             return new AuthResponseDto
             {
                 IsSuccess = false,
-                Message = "Refresh Token غير صالح أو منتهي الصلاحية"
+                Message = "Invalid or expired refresh token"
             };
         }
 
-        // إنشاء Token جديد
+        // Generate new token
         return await GenerateAuthResponseAsync(user);
     }
 
@@ -374,14 +384,14 @@ public class AuthService : IAuthService
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null)
         {
-            return ApiResponse.Failure("المستخدم غير موجود");
+            return ApiResponse.Failure("User not found");
         }
 
         user.RefreshToken = null;
         user.RefreshTokenExpiryTime = null;
         await _userManager.UpdateAsync(user);
 
-        return ApiResponse.Success("تم إلغاء Refresh Token بنجاح");
+        return ApiResponse.Success("Refresh token revoked successfully");
     }
 
     #endregion
@@ -396,31 +406,79 @@ public class AuthService : IAuthService
         var user = await _userManager.FindByEmailAsync(dto.Email);
         if (user == null)
         {
-            // نرجع نجاح لأسباب أمنية (عدم الكشف عن وجود الحساب)
-            return ApiResponse.Success("إذا كان البريد الإلكتروني مسجلاً، ستصلك رسالة");
+            // Return success for security reasons (don't reveal if account exists)
+            return ApiResponse.Success("If the email is registered, you will receive a message");
         }
 
-        // إنشاء رمز التحقق (4 أرقام)
-        var code = new Random().Next(1000, 9999).ToString();
+        // Check if there's an existing code and if resend is allowed
+        var lastSentStr = await _userManager.GetAuthenticationTokenAsync(
+            user,
+            "PasswordReset",
+            "LastSentAt");
         
-        // حفظ الرمز في Token (يمكن استخدام Cache بديلاً)
+        if (!string.IsNullOrEmpty(lastSentStr))
+        {
+            var lastSent = DateTime.Parse(lastSentStr);
+            var resendCooldown = TimeSpan.FromSeconds(120); // 2 minutes cooldown
+            var timeSinceLast = DateTime.UtcNow - lastSent;
+            
+            if (timeSinceLast < resendCooldown)
+            {
+                var remainingSeconds = (int)(resendCooldown - timeSinceLast).TotalSeconds;
+                return new ApiResponse
+                {
+                    IsSuccess = false,
+                    Message = $"Please wait {remainingSeconds} seconds before requesting a new code",
+                    Data = new VerificationCodeResponse
+                    {
+                        IsSuccess = false,
+                        Message = $"Please wait {remainingSeconds} seconds",
+                        ResendAvailableInSeconds = remainingSeconds
+                    }
+                };
+            }
+        }
+
+        // Generate verification code (4 digits)
+        var code = new Random().Next(1000, 9999).ToString();
+        var expiresAt = DateTime.UtcNow.AddMinutes(5);
+        
+        // Save code in token
         await _userManager.SetAuthenticationTokenAsync(
             user, 
             "PasswordReset", 
             "Code", 
             code);
         
-        // حفظ وقت انتهاء الصلاحية (5 دقائق)
+        // Save expiry time (5 minutes)
         await _userManager.SetAuthenticationTokenAsync(
             user, 
             "PasswordReset", 
             "ExpiresAt", 
-            DateTime.UtcNow.AddMinutes(5).ToString("O"));
+            expiresAt.ToString("O"));
+        
+        // Save last sent time
+        await _userManager.SetAuthenticationTokenAsync(
+            user,
+            "PasswordReset",
+            "LastSentAt",
+            DateTime.UtcNow.ToString("O"));
 
-        // TODO: إرسال الرمز عبر البريد الإلكتروني
+        // TODO: Send code via email
         _logger.LogInformation("Password reset code generated for: {Email}, Code: {Code}", dto.Email, code);
 
-        return ApiResponse.Success("تم إرسال رمز التحقق إلى بريدك الإلكتروني");
+        return new ApiResponse
+        {
+            IsSuccess = true,
+            Message = "Verification code sent to your email",
+            Data = new VerificationCodeResponse
+            {
+                IsSuccess = true,
+                Message = "Verification code sent to your email",
+                ResendAvailableInSeconds = 120, // 2 minutes
+                CodeExpiresAt = expiresAt
+            }
+        };
     }
 
     /// <inheritdoc />
@@ -431,7 +489,7 @@ public class AuthService : IAuthService
         var user = await _userManager.FindByEmailAsync(dto.Email);
         if (user == null)
         {
-            return ApiResponse.Failure("رمز التحقق غير صالح");
+            return ApiResponse.Failure("Invalid verification code");
         }
 
         var savedCode = await _userManager.GetAuthenticationTokenAsync(
@@ -448,15 +506,15 @@ public class AuthService : IAuthService
             string.IsNullOrEmpty(expiresAtStr) ||
             savedCode != dto.Code)
         {
-            return ApiResponse.Failure("رمز التحقق غير صالح");
+            return ApiResponse.Failure("Invalid verification code");
         }
 
         if (DateTime.Parse(expiresAtStr) < DateTime.UtcNow)
         {
-            return ApiResponse.Failure("رمز التحقق منتهي الصلاحية");
+            return ApiResponse.Failure("Verification code has expired");
         }
 
-        return ApiResponse.Success("رمز التحقق صحيح");
+        return ApiResponse.Success("Verification code is valid");
     }
 
     /// <inheritdoc />
@@ -476,32 +534,32 @@ public class AuthService : IAuthService
 
         if (dto.NewPassword != dto.ConfirmPassword)
         {
-            return ApiResponse.Failure("كلمة المرور وتأكيدها غير متطابقتين");
+            return ApiResponse.Failure("Password and confirmation do not match");
         }
 
         var user = await _userManager.FindByEmailAsync(dto.Email);
         if (user == null)
         {
-            return ApiResponse.Failure("خطأ في إعادة تعيين كلمة المرور");
+            return ApiResponse.Failure("Error resetting password");
         }
 
-        // إعادة تعيين كلمة المرور
+        // Reset password
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
         var result = await _userManager.ResetPasswordAsync(user, token, dto.NewPassword);
 
         if (!result.Succeeded)
         {
             var errors = result.Errors.Select(e => e.Description).ToList();
-            return ApiResponse.Failure("فشل في إعادة تعيين كلمة المرور", errors);
+            return ApiResponse.Failure("Failed to reset password", errors);
         }
 
-        // حذف رموز التحقق
+        // Remove verification codes
         await _userManager.RemoveAuthenticationTokenAsync(user, "PasswordReset", "Code");
         await _userManager.RemoveAuthenticationTokenAsync(user, "PasswordReset", "ExpiresAt");
 
         _logger.LogInformation("Password reset successfully for: {Email}", dto.Email);
 
-        return ApiResponse.Success("تم تحديث كلمة المرور بنجاح");
+        return ApiResponse.Success("Password updated successfully");
     }
 
     #endregion
@@ -516,15 +574,15 @@ public class AuthService : IAuthService
         var user = await _userManager.FindByEmailAsync(email);
         if (user == null)
         {
-            return ApiResponse.Failure("المستخدم غير موجود");
+            return ApiResponse.Failure("User not found");
         }
 
         if (user.EmailConfirmed)
         {
-            return ApiResponse.Success("البريد الإلكتروني مؤكد بالفعل");
+            return ApiResponse.Success("Email is already confirmed");
         }
 
-        // إنشاء رمز التحقق
+        // Generate verification code
         var code = new Random().Next(1000, 9999).ToString();
         
         await _userManager.SetAuthenticationTokenAsync(
@@ -539,10 +597,10 @@ public class AuthService : IAuthService
             "ExpiresAt", 
             DateTime.UtcNow.AddMinutes(5).ToString("O"));
 
-        // TODO: إرسال الرمز عبر البريد الإلكتروني
+        // TODO: Send code via email
         _logger.LogInformation("Email verification code generated for: {Email}, Code: {Code}", email, code);
 
-        return ApiResponse.Success("تم إرسال رمز التحقق إلى بريدك الإلكتروني");
+        return ApiResponse.Success("Verification code sent to your email");
     }
 
     /// <inheritdoc />
@@ -553,7 +611,7 @@ public class AuthService : IAuthService
         var user = await _userManager.FindByEmailAsync(dto.Email);
         if (user == null)
         {
-            return ApiResponse.Failure("رمز التحقق غير صالح");
+            return ApiResponse.Failure("Invalid verification code");
         }
 
         var savedCode = await _userManager.GetAuthenticationTokenAsync(
@@ -570,26 +628,26 @@ public class AuthService : IAuthService
             string.IsNullOrEmpty(expiresAtStr) ||
             savedCode != dto.Code)
         {
-            return ApiResponse.Failure("رمز التحقق غير صالح");
+            return ApiResponse.Failure("Invalid verification code");
         }
 
         if (DateTime.Parse(expiresAtStr) < DateTime.UtcNow)
         {
-            return ApiResponse.Failure("رمز التحقق منتهي الصلاحية");
+            return ApiResponse.Failure("Verification code has expired");
         }
 
-        // تأكيد البريد الإلكتروني
+        // Confirm email
         user.EmailConfirmed = true;
         user.IsVerified = true;
         await _userManager.UpdateAsync(user);
 
-        // حذف رموز التحقق
+        // Remove verification codes
         await _userManager.RemoveAuthenticationTokenAsync(user, "EmailVerification", "Code");
         await _userManager.RemoveAuthenticationTokenAsync(user, "EmailVerification", "ExpiresAt");
 
         _logger.LogInformation("Email verified successfully for: {Email}", dto.Email);
 
-        return ApiResponse.Success("تم تأكيد البريد الإلكتروني بنجاح");
+        return ApiResponse.Success("Email confirmed successfully");
     }
 
     #endregion
@@ -615,35 +673,35 @@ public class AuthService : IAuthService
 
     private async Task<ApplicationUser?> FindUserByEmailOrPhoneAsync(string emailOrPhone)
     {
-        // محاولة البحث بالبريد الإلكتروني
+        // Try to find by email
         var user = await _userManager.FindByEmailAsync(emailOrPhone);
         if (user != null) return user;
 
-        // البحث برقم الهاتف
+        // Find by phone number
         return await _userManager.Users
             .FirstOrDefaultAsync(u => u.PhoneNumber == emailOrPhone);
     }
 
     private async Task<AuthResponseDto> GenerateAuthResponseAsync(ApplicationUser user)
     {
-        // إنشاء Access Token
+        // Generate Access Token
         var (accessToken, expiresAt) = await _jwtTokenHelper.GenerateAccessTokenAsync(user);
         
-        // إنشاء Refresh Token
+        // Generate Refresh Token
         var (refreshToken, refreshExpiresAt) = _jwtTokenHelper.GenerateRefreshToken();
         
-        // حفظ Refresh Token
+        // Save Refresh Token
         user.RefreshToken = refreshToken;
         user.RefreshTokenExpiryTime = refreshExpiresAt;
         await _userManager.UpdateAsync(user);
 
-        // الحصول على الأدوار
+        // Get roles
         var roles = await _userManager.GetRolesAsync(user);
 
         return new AuthResponseDto
         {
             IsSuccess = true,
-            Message = "تمت العملية بنجاح",
+            Message = "Operation completed successfully",
             AccessToken = accessToken,
             RefreshToken = refreshToken,
             ExpiresAt = expiresAt,
@@ -715,6 +773,250 @@ public class AuthService : IAuthService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    #endregion
+
+    #region External Authentication
+
+    /// <inheritdoc />
+    public async Task<AuthResponseDto> ExternalLoginAsync(
+        ExternalAuthDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        // Validate the token and extract user info
+        var externalUser = await ValidateExternalTokenAsync(dto);
+        if (externalUser == null)
+        {
+            return new AuthResponseDto
+            {
+                IsSuccess = false,
+                Message = "Invalid external authentication token"
+            };
+        }
+
+        // Check if user already exists with this email
+        var existingUser = await _userManager.FindByEmailAsync(externalUser.Email);
+        
+        if (existingUser != null)
+        {
+            // User exists - check if linked to this provider
+            var loginInfo = await _userManager.GetLoginsAsync(existingUser);
+            var providerLogin = loginInfo.FirstOrDefault(l => 
+                l.LoginProvider == dto.Provider && l.ProviderKey == externalUser.ProviderId);
+            
+            if (providerLogin == null)
+            {
+                // Link the provider to existing account
+                var addLoginResult = await _userManager.AddLoginAsync(existingUser, 
+                    new Microsoft.AspNetCore.Identity.UserLoginInfo(
+                        dto.Provider, 
+                        externalUser.ProviderId, 
+                        dto.Provider));
+                
+                if (!addLoginResult.Succeeded)
+                {
+                    _logger.LogWarning("Failed to link {Provider} to existing account: {Email}", 
+                        dto.Provider, externalUser.Email);
+                }
+            }
+
+            // Update last login
+            existingUser.LastLoginAt = DateTime.UtcNow;
+            await _userManager.UpdateAsync(existingUser);
+
+            return await GenerateAuthResponseAsync(existingUser);
+        }
+
+        // Create new user
+        var newUser = new IndividualUser
+        {
+            FullName = externalUser.FullName ?? externalUser.Email.Split('@')[0],
+            Email = externalUser.Email,
+            UserName = externalUser.Email,
+            EmailConfirmed = externalUser.EmailVerified,
+            IsVerified = externalUser.EmailVerified,
+            ProfileImageUrl = externalUser.ProfileImageUrl,
+            AcceptedTerms = true,
+            TermsAcceptedAt = DateTime.UtcNow,
+            UserType = UserType.Individual
+        };
+
+        var createResult = await _userManager.CreateAsync(newUser);
+        if (!createResult.Succeeded)
+        {
+            return new AuthResponseDto
+            {
+                IsSuccess = false,
+                Message = "Failed to create account: " + string.Join(", ", createResult.Errors.Select(e => e.Description))
+            };
+        }
+
+        // Add external login
+        await _userManager.AddLoginAsync(newUser, 
+            new Microsoft.AspNetCore.Identity.UserLoginInfo(
+                dto.Provider, 
+                externalUser.ProviderId, 
+                dto.Provider));
+
+        // Add default role
+        await _userManager.AddToRoleAsync(newUser, "User");
+
+        _logger.LogInformation("New user registered via {Provider}: {Email}", dto.Provider, externalUser.Email);
+
+        return await GenerateAuthResponseAsync(newUser);
+    }
+
+    private async Task<ExternalUserInfo?> ValidateExternalTokenAsync(ExternalAuthDto dto)
+    {
+        try
+        {
+            if (dto.Provider.Equals("Google", StringComparison.OrdinalIgnoreCase))
+            {
+                return await ValidateGoogleTokenAsync(dto.IdToken);
+            }
+            else if (dto.Provider.Equals("Apple", StringComparison.OrdinalIgnoreCase))
+            {
+                return await ValidateAppleTokenAsync(dto.IdToken);
+            }
+            
+            return null;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to validate {Provider} token", dto.Provider);
+            return null;
+        }
+    }
+
+    private async Task<ExternalUserInfo?> ValidateGoogleTokenAsync(string idToken)
+    {
+        using var httpClient = new HttpClient();
+        var response = await httpClient.GetAsync($"https://oauth2.googleapis.com/tokeninfo?id_token={idToken}");
+        
+        if (!response.IsSuccessStatusCode)
+        {
+            _logger.LogWarning("Google token validation failed: {StatusCode}", response.StatusCode);
+            return null;
+        }
+
+        var json = await response.Content.ReadAsStringAsync();
+        var tokenInfo = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(json);
+        
+        if (tokenInfo == null)
+            return null;
+
+        // Verify the token was issued for our app (Client ID verification)
+        var audience = tokenInfo.TryGetValue("aud", out var aud) ? aud.ToString() : null;
+        var validClientIds = _externalAuthSettings.Google.GetAllClientIds().ToList();
+        
+        if (validClientIds.Any() && !string.IsNullOrEmpty(validClientIds.First()) 
+            && !validClientIds.First().StartsWith("YOUR_"))
+        {
+            // Only validate if we have configured client IDs
+            if (string.IsNullOrEmpty(audience) || !validClientIds.Contains(audience))
+            {
+                _logger.LogWarning("Google token audience mismatch. Expected one of: {Expected}, Got: {Actual}", 
+                    string.Join(", ", validClientIds), audience);
+                return null;
+            }
+        }
+        else
+        {
+            _logger.LogWarning("Google Client IDs not configured. Skipping audience validation. " +
+                "Please configure Authentication:Google:ClientId in appsettings.json");
+        }
+
+        return new ExternalUserInfo
+        {
+            ProviderId = tokenInfo.TryGetValue("sub", out var sub) ? sub.ToString()! : string.Empty,
+            Email = tokenInfo.TryGetValue("email", out var email) ? email.ToString()! : string.Empty,
+            FullName = tokenInfo.TryGetValue("name", out var name) ? name.ToString() : null,
+            FirstName = tokenInfo.TryGetValue("given_name", out var givenName) ? givenName.ToString() : null,
+            LastName = tokenInfo.TryGetValue("family_name", out var familyName) ? familyName.ToString() : null,
+            ProfileImageUrl = tokenInfo.TryGetValue("picture", out var picture) ? picture.ToString() : null,
+            EmailVerified = tokenInfo.TryGetValue("email_verified", out var verified) && 
+                           verified.ToString()?.Equals("true", StringComparison.OrdinalIgnoreCase) == true
+        };
+    }
+
+    private async Task<ExternalUserInfo?> ValidateAppleTokenAsync(string idToken)
+    {
+        // Check if Apple Sign In is enabled
+        if (!_externalAuthSettings.Apple.Enabled)
+        {
+            _logger.LogWarning("Apple Sign In is not enabled. Set Authentication:Apple:Enabled to true in appsettings.json");
+            return null;
+        }
+
+        // Decode JWT without validation (Apple's public keys should be used in production)
+        var parts = idToken.Split('.');
+        if (parts.Length != 3)
+            return null;
+
+        try
+        {
+            var payload = parts[1];
+            // Add padding if needed
+            payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+            var jsonBytes = Convert.FromBase64String(payload.Replace('-', '+').Replace('_', '/'));
+            var json = System.Text.Encoding.UTF8.GetString(jsonBytes);
+            var tokenInfo = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(json);
+            
+            if (tokenInfo == null)
+                return null;
+
+            // Verify audience matches our client ID
+            var audience = tokenInfo.TryGetValue("aud", out var aud) ? aud.ToString() : null;
+            if (!string.IsNullOrEmpty(_externalAuthSettings.Apple.ClientId) && 
+                !_externalAuthSettings.Apple.ClientId.StartsWith("YOUR_"))
+            {
+                if (audience != _externalAuthSettings.Apple.ClientId)
+                {
+                    _logger.LogWarning("Apple token audience mismatch. Expected: {Expected}, Got: {Actual}", 
+                        _externalAuthSettings.Apple.ClientId, audience);
+                    return null;
+                }
+            }
+
+            return new ExternalUserInfo
+            {
+                ProviderId = tokenInfo.TryGetValue("sub", out var sub) ? sub.ToString()! : string.Empty,
+                Email = tokenInfo.TryGetValue("email", out var email) ? email.ToString()! : string.Empty,
+                EmailVerified = tokenInfo.TryGetValue("email_verified", out var verified) && 
+                               verified.ToString()?.Equals("true", StringComparison.OrdinalIgnoreCase) == true
+            };
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public Task<AuthResponseDto> ContinueAsGuestAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var (token, expiresAt) = _jwtTokenHelper.GenerateGuestToken();
+
+        _logger.LogInformation("Guest token generated");
+
+        return Task.FromResult(new AuthResponseDto
+        {
+            IsSuccess = true,
+            Message = "Guest access granted",
+            AccessToken = token,
+            ExpiresAt = expiresAt,
+            User = new UserInfoDto
+            {
+                Id = "guest",
+                FullName = "Guest",
+                Email = string.Empty,
+                UserType = 0,
+                IsVerified = false,
+                Roles = new List<string> { "Guest" }
+            }
+        });
     }
 
     #endregion

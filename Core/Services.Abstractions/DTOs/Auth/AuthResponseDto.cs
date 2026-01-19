@@ -3,17 +3,17 @@ using Domain.Enums;
 namespace Services.Abstractions.DTOs.Auth;
 
 /// <summary>
-/// DTO للاستجابة بعد المصادقة
+/// DTO for authentication response
 /// </summary>
 public record AuthResponseDto
 {
     /// <summary>
-    /// هل العملية ناجحة
+    /// Whether the operation was successful
     /// </summary>
     public bool IsSuccess { get; init; }
     
     /// <summary>
-    /// رسالة النتيجة
+    /// Result message
     /// </summary>
     public string Message { get; init; } = string.Empty;
     
@@ -28,58 +28,58 @@ public record AuthResponseDto
     public string? RefreshToken { get; init; }
     
     /// <summary>
-    /// تاريخ انتهاء صلاحية Token
+    /// Token expiry date
     /// </summary>
     public DateTime? ExpiresAt { get; init; }
     
     /// <summary>
-    /// بيانات المستخدم
+    /// User information
     /// </summary>
     public UserInfoDto? User { get; init; }
 }
 
 /// <summary>
-/// DTO لمعلومات المستخدم الأساسية
+/// DTO for basic user information
 /// </summary>
 public record UserInfoDto
 {
     /// <summary>
-    /// معرف المستخدم
+    /// User ID
     /// </summary>
     public string Id { get; init; } = string.Empty;
     
     /// <summary>
-    /// الاسم الكامل
+    /// Full name
     /// </summary>
     public string FullName { get; init; } = string.Empty;
     
     /// <summary>
-    /// البريد الإلكتروني
+    /// Email address
     /// </summary>
     public string Email { get; init; } = string.Empty;
     
     /// <summary>
-    /// رقم الهاتف
+    /// Phone number
     /// </summary>
     public string? PhoneNumber { get; init; }
     
     /// <summary>
-    /// صورة الملف الشخصي
+    /// Profile image URL
     /// </summary>
     public string? ProfileImageUrl { get; init; }
     
     /// <summary>
-    /// نوع الحساب
+    /// Account type
     /// </summary>
     public UserType UserType { get; init; }
     
     /// <summary>
-    /// هل تم التحقق من الحساب
+    /// Whether the account is verified
     /// </summary>
     public bool IsVerified { get; init; }
     
     /// <summary>
-    /// الأدوار
+    /// User roles
     /// </summary>
     public List<string> Roles { get; init; } = new();
 }
