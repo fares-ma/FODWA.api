@@ -92,7 +92,8 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 // Initialize database and create default roles
-await InitializeDatabaseAsync(app);
+// Temporarily commented out to allow app to start without database
+// await InitializeDatabaseAsync(app);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -102,7 +103,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+// Only use HTTPS redirection in development or when configured
+// In production behind a reverse proxy (Nginx), this is handled by the proxy
+if (app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 // Enable static files for uploaded images
 app.UseStaticFiles();
@@ -139,6 +145,8 @@ static async Task InitializeDatabaseAsync(WebApplication app)
     {
         var logger = services.GetRequiredService<ILogger<Program>>();
         logger.LogError(ex, "An error occurred while initializing the database.");
+        // Don't throw - allow application to start even if database is not available
+        // This allows the app to be accessible for health checks and diagnostics
     }
 }
 

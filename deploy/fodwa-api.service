@@ -3,17 +3,17 @@ Description=FODWA API Application
 After=network.target
 
 [Service]
-Type=notify
-WorkingDirectory=/var/www/fodwa
-ExecStart=/root/.dotnet/dotnet /var/www/fodwa/FODWA.api.dll
-Restart=always
-RestartSec=10
+WorkingDirectory=/var/www/fodwa-api
+ExecStart=/usr/bin/dotnet /var/www/fodwa-api/FODWA.api.dll
+Restart=on-failure
+RestartSec=30
+StartLimitIntervalSec=200
+StartLimitBurst=5
 KillSignal=SIGINT
 SyslogIdentifier=fodwa-api
-User=root
+User=www-data
 Environment=ASPNETCORE_ENVIRONMENT=Production
-Environment=DOTNET_ROOT=/root/.dotnet
-Environment=DOTNET_PRINT_TELEMETRY_MESSAGE=false
+Environment=ASPNETCORE_URLS=http://0.0.0.0:5000
 
 [Install]
 WantedBy=multi-user.target
